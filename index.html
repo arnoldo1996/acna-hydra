@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070a">
+<title>ACNA HYDRA — Hydrodynamic Spectral Processor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ambient ambient-a"></div>
+<div class="ambient ambient-b"></div>
+
+<main class="app" id="app">
+
+  <!-- ───────────────────────── HEADER ───────────────────────── -->
+  <header class="topbar">
+    <div class="brand" aria-label="ACNA Hydra">
+      <div class="brand-mark">
+        <span>A</span><span>C</span><span>N</span><span>A</span>
+      </div>
+      <div class="brand-divider"></div>
+      <div class="brand-name">
+        <h1>HYDRA</h1>
+        <p>HYDRODYNAMIC SPECTRAL PROCESSOR</p>
+      </div>
+    </div>
+
+    <div class="preset-cluster">
+      <button class="preset-arrow" id="presetPrev" title="Previous preset" aria-label="Previous preset">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="preset-display" id="presetDisplay" title="Browse presets" aria-haspopup="listbox">
+        <span id="presetName">Vortex Currents</span><i class="dirty-dot" id="dirtyDot"></i>
+      </button>
+      <button class="preset-arrow" id="presetNext" title="Next preset" aria-label="Next preset">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <div class="preset-tools">
+        <button class="icon-btn" id="savePreset" title="Save state (Shift-click to export JSON)" aria-label="Save current state">
+          <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>
+        </button>
+        <button class="icon-btn" id="loadState" title="Load state" aria-label="Load state">
+          <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h7l2 2"/></svg>
+        </button>
+        <button class="icon-btn" id="randomize" title="Disturb the field" aria-label="Disturb the field">
+          <svg viewBox="0 0 24 24"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l16 8M20 8L4 16"/></svg>
+        </button>
+        <input type="file" id="stateFile" accept="application/json,.json" hidden>
+        <input type="file" id="audioFile" accept="audio/*" hidden>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="header-control">
+        <span class="micro-label">BANDS</span>
+        <div class="segmented" id="bandSegments" role="group" aria-label="Band resolution">
+          <button data-bands="8">8</button>
+          <button data-bands="16">16</button>
+          <button data-bands="32" class="active">32</button>
+        </div>
+      </div>
+      <div class="header-control mode-control">
+        <span class="micro-label">MODE</span>
+        <button class="mode-drop" id="modeDrop" aria-haspopup="listbox">
+          <svg class="mode-icon" id="headerModeIcon" viewBox="0 0 42 24">
+            <path d="M2 20 C10 20 12 5 24 5 C33 5 36 13 40 17"/>
+          </svg>
+          <span id="headerModeName">LOW-PASS</span>
+          <svg class="chevron" viewBox="0 0 20 20"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+      </div>
+      <button class="power-btn on" id="powerBtn" title="Bypass processing (B)" aria-label="Bypass processing" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.2 5.8a8 8 0 1 0 11.6 0"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────────────────── FLUID / SPECTRAL DISPLAY ───────────────────── -->
+  <section class="stage">
+    <aside class="meter-panel" aria-label="Left output meter">
+      <div class="meter-scale"><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-48</span></div>
+      <div class="meter" id="meterL"></div>
+      <div class="meter-readout" id="meterLText">-∞</div>
+    </aside>
+
+    <div class="visual-panel" id="visualPanel">
+      <canvas id="visual" aria-label="Interactive water surface and spectral response"></canvas>
+
+      <div class="visual-modes" role="group" aria-label="Display layers">
+        <button class="visual-mode active" data-layer="surface">
+          <svg viewBox="0 0 28 28"><ellipse cx="14" cy="14" rx="10" ry="4.5"/><ellipse cx="14" cy="14" rx="6" ry="2.6"/><path d="M4 18c2.5 2 5 3 10 3s7.5-1 10-3"/></svg>
+          <span>SURFACE</span>
+        </button>
+        <button class="visual-mode" data-layer="spectrum">
+          <svg viewBox="0 0 28 28"><path d="M3 19l4-2 3-6 4 3 3-8 3 6 4-3 3 10"/></svg>
+          <span>SPECTRUM</span>
+        </button>
+        <button class="visual-mode" data-layer="bands">
+          <svg viewBox="0 0 28 28"><path d="M4 23V14M8 23V8M12 23V11M16 23V5M20 23V13M24 23V9"/></svg>
+          <span>BANDS</span>
+        </button>
+        <button class="visual-mode" data-layer="flow">
+          <svg viewBox="0 0 28 28"><path d="M4 9h12c3 0 3 5 0 5H7M4 15h15c4 0 4 6 0 6H7"/><path d="M22 9l3 2-3 2"/></svg>
+          <span>FLOW</span>
+        </button>
+      </div>
+
+      <div class="visual-actions">
+        <button class="glass-icon" id="fullscreenBtn" title="Fullscreen display" aria-label="Fullscreen display">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button class="glass-icon" id="pauseBtn" title="Pause fluid simulation" aria-label="Pause fluid simulation">
+          <svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
+        </button>
+        <button class="glass-icon" id="resetBtn" title="Reset fluid field" aria-label="Reset fluid field">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 4"/></svg>
+        </button>
+      </div>
+
+      <div class="field-caption">
+        <span class="live-dot"></span>
+        <span id="fieldStatus">SIMULATION LIVE · 120 HZ</span>
+      </div>
+      <div class="visual-hint" id="visualHint">DRAG THE SURFACE TO CREATE A DISTURBANCE</div>
+
+      <div class="visual-fade"></div>
+    </div>
+
+    <aside class="meter-panel" aria-label="Right output meter">
+      <div class="meter-scale"><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-48</span></div>
+      <div class="meter" id="meterR"></div>
+      <div class="meter-readout" id="meterRText">-∞</div>
+    </aside>
+  </section>
+
+  <!-- ───────────────────────── PHYSICAL CONTROLS ───────────────────────── -->
+  <section class="knob-row" id="knobRow" aria-label="Hydrodynamic controls"></section>
+
+  <!-- ───────────────────────── SPECTRAL ENGINE ───────────────────────── -->
+  <section class="spectral-panel">
+    <div class="spectral-controls">
+      <div class="panel-heading">FILTER MODE</div>
+      <div class="mode-buttons" id="modeButtons" role="group" aria-label="Filter mode">
+        <button data-mode="lowpass" title="Low-pass">
+          <svg viewBox="0 0 42 24"><path d="M2 20 C10 20 12 5 24 5 H40"/></svg>
+        </button>
+        <button data-mode="highpass" title="High-pass">
+          <svg viewBox="0 0 42 24"><path d="M2 5 C18 5 20 20 40 20"/></svg>
+        </button>
+        <button data-mode="bell" class="active" title="Bell">
+          <svg viewBox="0 0 42 24"><path d="M2 18 C10 18 13 5 20 5 C27 5 30 18 40 18"/></svg>
+        </button>
+        <button data-mode="notch" title="Notch">
+          <svg viewBox="0 0 42 24"><path d="M2 7 C12 7 15 20 20 20 C25 20 28 7 40 7"/></svg>
+        </button>
+        <button data-mode="comb" title="Comb (experimental)">
+          <svg viewBox="0 0 42 24"><path d="M3 6v12M8 6v12M13 6v12M18 6v12M23 6v12M28 6v12M33 6v12M38 6v12"/><path d="M3 6c5-3 8 3 13 0s8 3 13 0 6 2 9 0" opacity=".55"/></svg>
+        </button>
+      </div>
+
+      <div class="mini-param">
+        <div class="mini-label"><span>RESONANCE</span><b id="resValue">42%</b></div>
+        <div class="h-slider" id="resSlider" role="slider" tabindex="0" aria-label="Resonance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42">
+          <div class="h-track"><div class="h-fill"></div><div class="h-thumb"></div></div>
+        </div>
+      </div>
+      <div class="mini-param">
+        <div class="mini-label"><span>BAND AMOUNT</span><b id="amountValue">76%</b></div>
+        <div class="h-slider" id="amountSlider" role="slider" tabindex="0" aria-label="Band amount" aria-valuemin="0" aria-valuemax="100" aria-valuenow="76">
+          <div class="h-track"><div class="h-fill"></div><div class="h-thumb"></div></div>
+        </div>
+      </div>
+      <div class="solo-row">
+        <button class="tiny-btn" id="bandSolo" title="Audition the selected band only">SOLO BAND</button>
+        <span class="selected-band-label" id="selectedBandLabel">BAND 17 · 1.00 kHz</span>
+      </div>
+    </div>
+
+    <div class="band-bank-wrap">
+      <div class="band-bank" id="bandBank" aria-label="Per-band gain"></div>
+      <div class="band-scale"><span>+12</span><span>0</span><span>−12</span></div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── MODULATION DOCK ───────────────────────── -->
+  <section class="mod-dock">
+    <div class="dock-top">
+      <nav class="dock-tabs" aria-label="Modulation views">
+        <button class="active" data-tab="modulation">MODULATION</button>
+        <button data-tab="routing">ROUTING</button>
+        <button data-tab="envelope">ENV / FOLLOW</button>
+        <button data-tab="settings">SETTINGS</button>
+      </nav>
+      <div class="dock-tools">
+        <label class="snap-control">
+          <span>SNAP</span>
+          <select id="snapSelect" aria-label="Modulation snap">
+            <option>OFF</option><option>1/4</option><option selected>1/16</option><option>1/32</option>
+          </select>
+        </label>
+        <button class="dock-icon" id="linkTempo" title="Sync modulators to tempo" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M7 17l-1.4 1.4a3.5 3.5 0 0 1-5-5L4 10a3.5 3.5 0 0 1 5 0"/><path d="M17 7l1.4-1.4a3.5 3.5 0 0 1 5 5L20 14a3.5 3.5 0 0 1-5 0"/></svg>
+        </button>
+        <button class="dock-icon" id="demoTransport" title="Play / pause demo loop (Space)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" id="transportIcon"><path d="M8 5l11 7-11 7z"/></svg>
+        </button>
+        <label class="tempo-control"><span>TEMPO</span><input id="tempoInput" type="number" min="40" max="220" step="0.01" value="124.00" aria-label="Tempo"></label>
+        <button class="dock-icon" id="moreBtn" title="Randomize modulator patterns" aria-label="Randomize modulator patterns">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="dock-body">
+      <div class="dock-view active" data-view="modulation">
+        <div class="mod-grid" id="modGrid"></div>
+      </div>
+
+      <div class="dock-view" data-view="routing">
+        <div class="routing-panel">
+          <div class="routing-copy">
+            <span class="micro-label">MODULATION ROUTING</span>
+            <p>Click a cell to cycle its depth. The fluid engine is permanently connected to the spectral field; conventional sources may be inverted or scaled.</p>
+            <div class="routing-legend"><span class="dot half"></span> 50% <span class="dot full"></span> 100% <span class="dot negative"></span> inverted</div>
+          </div>
+          <div class="routing-scroll">
+            <table class="routing-table" id="routingTable"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-view" data-view="envelope">
+        <div class="envelope-panel">
+          <div class="env-visual-wrap">
+            <canvas id="envCanvas" aria-label="Envelope follower"></canvas>
+            <div class="env-badges"><span>INPUT</span><span>ENVELOPE</span></div>
+          </div>
+          <div class="env-controls" id="envControls"></div>
+        </div>
+      </div>
+
+      <div class="dock-view" data-view="settings">
+        <div class="settings-grid">
+          <div class="settings-card">
+            <div class="settings-title">AUDIO SOURCE</div>
+            <p class="settings-copy">Listen through the processor with the built-in evolving pad, or load your own loop.</p>
+            <div class="settings-actions">
+              <button class="wide-btn" id="demoBtn"><span class="btn-dot"></span>DEMO LOOP</button>
+              <button class="wide-btn" id="loadAudioBtn">LOAD AUDIO FILE</button>
+            </div>
+            <div class="source-line"><span id="sourceName">BUILT-IN DEMO</span><span id="audioState">AUDIO SUSPENDED</span></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-title">SIMULATION</div>
+            <div class="setting-row"><span>SIM RATE</span><b>120 HZ</b></div>
+            <div class="setting-row"><span>DETERMINISTIC</span><button class="switch on" id="deterministicSwitch" aria-pressed="true"></button></div>
+            <div class="setting-row"><span>SEED</span><b id="seedValue">73104</b></div>
+            <button class="wide-btn" id="resetSimBtn">RESET FLUID STATE</button>
+          </div>
+          <div class="settings-card">
+            <div class="settings-title">SPECTRAL ENGINE</div>
+            <div class="setting-row"><span>RESOLUTION</span><b id="settingsBands">32 BANDS</b></div>
+            <div class="setting-row"><span>OVERSAMPLING</span><button class="switch" id="oversampleSwitch" aria-pressed="false"></button></div>
+            <div class="setting-row"><span>OUTPUT TRIM</span><b>−3.0 dB</b></div>
+            <div class="setting-row"><span>ALGORITHMIC LATENCY</span><b>0 SAMPLES</b></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-title">STATE</div>
+            <p class="settings-copy">Presets store every physical parameter, band curve, modulator and routing assignment.</p>
+            <div class="settings-actions">
+              <button class="wide-btn" id="saveStateBtn">SAVE STATE</button>
+              <button class="wide-btn" id="factoryBtn">INIT FLUID</button>
+            </div>
+            <div class="version-line">V1 PROTOTYPE · BUILD 0.9.7</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="status-light" id="statusLight"></span>
+      <span id="statusText">ENGINE READY · CLICK POWER OR PRESS SPACE TO AUDITION</span>
+    </div>
+    <div class="status-right">
+      <span id="statusSpecs">48 kHz · 32 BANDS · 120 Hz SIM</span>
+      <span class="status-divider"></span>
+      <button id="loadFooterAudio">LOAD AUDIO</button>
+      <span class="status-divider"></span>
+      <span>DRAG WATER TO DISTURB</span>
+    </div>
+  </footer>
+</main>
+
+<!-- preset browser -->
+<div class="popover preset-popover" id="presetPopover" role="listbox" aria-label="Preset browser">
+  <div class="popover-head">
+    <div>
+      <span class="micro-label">HYDRA PRESETS</span>
+      <p>40 states · six fluid families</p>
+    </div>
+    <button class="popover-close" id="presetClose" aria-label="Close presets">×</button>
+  </div>
+  <div class="preset-groups" id="presetGroups"></div>
+</div>
+
+<!-- mode popover -->
+<div class="popover mode-popover" id="modePopover" role="listbox" aria-label="Filter modes">
+  <div class="popover-head"><span class="micro-label">FILTER TOPOLOGY</span></div>
+  <div id="modeList"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
